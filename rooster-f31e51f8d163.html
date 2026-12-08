@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Schema bardienst en stoelen/koffie – 1e helft 2027 | Fanfare Concordia Ittervoort</title>
+<style>
+  :root{
+    --ink:#1d2430; --muted:#667085; --line:#e4e7ec; --bg:#f7f8fa; --card:#fff;
+    --bar:#8a1c2b; --bar-soft:#f8e9eb; --stoel:#1f5f8b; --stoel-soft:#e7f0f7;
+    --hl:#fff3c4; --hl-line:#e0b400;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+  .wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+  header h1{font-size:1.5rem;margin:0 0 2px}
+  header p{margin:0;color:var(--muted)}
+  .controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;margin-top:10px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .controls label{font-weight:600}
+  select{font:inherit;padding:8px 10px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;min-width:220px}
+  button{font:inherit;padding:8px 12px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;cursor:pointer}
+  button:hover{background:#f0f2f5}
+  .toggle{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.95rem}
+  .summary{margin:14px 0 4px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hl-line);border-radius:8px;display:none}
+  .summary.on{display:block}
+  .summary strong{font-size:1.05rem}
+  .summary ul{margin:6px 0 0;padding-left:18px}
+  .legend{display:flex;gap:14px;margin:14px 0 6px;font-size:.9rem;color:var(--muted)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef0f3;font-size:.85rem;text-transform:uppercase;letter-spacing:.03em;color:#475467}
+  th.bar{color:var(--bar)} th.stoel{color:var(--stoel)}
+  td.date{white-space:nowrap;font-weight:600;width:1%}
+  td.date small{display:block;font-weight:400;color:var(--muted)}
+  tr.month td{background:#f3f4f6;font-weight:700;font-size:.85rem;color:#475467;text-transform:capitalize;padding:6px 12px}
+  tr.past td{opacity:.45}
+  tr.next td.date::after{content:"volgende";display:inline-block;margin-left:8px;font-size:.7rem;font-weight:700;background:var(--ink);color:#fff;border-radius:4px;padding:1px 6px;vertical-align:middle}
+  .name{display:inline-block;padding:2px 8px;margin:2px 4px 2px 0;border-radius:999px;font-size:.95rem}
+  td.b .name{background:var(--bar-soft)} td.s .name{background:var(--stoel-soft)}
+  .name.me{background:var(--hl)!important;outline:2px solid var(--hl-line);font-weight:700}
+  tr.hide{display:none}
+  footer{margin-top:18px;color:var(--muted);font-size:.85rem}
+  @media (max-width:560px){
+    table{table-layout:fixed}
+    th,td{padding:7px 6px}
+    th:first-child{width:22%}
+    td.date{white-space:normal;width:auto;font-size:.9rem}
+    td.date::after{display:block!important;width:max-content;margin:4px 0 0!important}
+    select{min-width:0;flex:1 1 60%}
+    .name{font-size:.85rem;padding:2px 7px}
+  }
+  @media print{
+    body{background:#fff}
+    .controls,.legend,footer .noprint{display:none}
+    tr.past td{opacity:1}
+    tr.next td.date::after{display:none}
+    table{border-radius:0}
+    th,td{padding:5px 8px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bardienst en stoelen/koffie</h1>
+    <p>Fanfare Concordia Ittervoort · repetities 1e helft 2027 (vrijdagen 8 januari t/m 9 juli)</p>
+  </header>
+
+  <div class="controls">
+    <label for="who">Mijn naam:</label>
+    <select id="who"><option value="">– Iedereen tonen –</option></select>
+    <label class="toggle"><input type="checkbox" id="only" checked> alleen mijn diensten</label>
+    <button id="reset" type="button">Wis filter</button>
+    <button id="print" type="button">Afdrukken</button>
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:var(--bar)"></span>Bardienst</span>
+    <span><span class="dot" style="background:var(--stoel)"></span>Stoelen/koffie</span>
+  </div>
+
+  <table>
+    <thead><tr><th>Datum</th><th class="bar">Bardienst</th><th class="stoel">Stoelen/koffie</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+</div>
+
+<script>
+const DATA = [{"d": "2027-01-08", "bar": ["Johan Corsten", "Cor Salemans"], "stoel": ["Dyonne Baetsen", "Anniek Pepels"]}, {"d": "2027-01-15", "bar": ["Anita Kuijpers", "Quinn Peeters"], "stoel": ["Tess Hendrikx", "Marilou Hubers"]}, {"d": "2027-01-22", "bar": ["Lars Adams", "Stan Wilmsen"], "stoel": ["Timen Janssen", "Angelle Timmermans"]}, {"d": "2027-01-29", "bar": ["Domien Parren", "Huub Timmermans"], "stoel": ["Dyonne Baetsen", "Vera Brouns"]}, {"d": "2027-02-12", "bar": ["Edwin Kuijpers", "Ralf Peeters"], "stoel": ["Lina Parren", "Quinn Peeters"]}, {"d": "2027-02-19", "bar": ["Christel Pisters", "Geert Timmermans"], "stoel": ["Simone Corsten", "Gerdi Nelissen"]}, {"d": "2027-02-26", "bar": ["Jo Tobben", "Thijs Verstappen"], "stoel": ["Dyonne Baetsen", "Anniek Pepels"]}, {"d": "2027-03-05", "bar": ["Gijs Hendrikx", "Paul Rutten"], "stoel": ["Daan Adams", "Ivo Allers"]}, {"d": "2027-03-12", "bar": ["Bertha Hubers", "Jos Kneepkens"], "stoel": ["Tess Hendrikx", "Marilou Hubers"]}, {"d": "2027-03-19", "bar": ["Johan Corsten", "Cor Salemans"], "stoel": ["Timen Janssen", "Angelle Timmermans"]}, {"d": "2027-03-26", "bar": ["Leon Dreessen", "Anita Kuijpers"], "stoel": ["Gerdi Nelissen", "Lina Parren"]}, {"d": "2027-04-02", "bar": ["Lars Adams", "Stan Wilmsen"], "stoel": ["Huub Timmermans", "Laurens Timmermans"]}, {"d": "2027-04-09", "bar": ["Edwin Kuijpers", "Ralf Peeters"], "stoel": ["Daan Adams", "Simone Corsten"]}, {"d": "2027-04-16", "bar": ["Vera Brouns", "Christel Pisters"], "stoel": ["Domien Parren", "Angelle Timmermans"]}, {"d": "2027-04-23", "bar": ["Jo Tobben", "Thijs Verstappen"], "stoel": ["Leon Dreessen", "Tess Hendrikx"]}, {"d": "2027-04-30", "bar": ["Ivo Allers", "Geert Timmermans"], "stoel": ["Anniek Pepels", "Laurens Timmermans"]}, {"d": "2027-05-07", "bar": ["Gijs Hendrikx", "Paul Rutten"], "stoel": ["Gerdi Nelissen", "Lina Parren"]}, {"d": "2027-05-14", "bar": ["Bertha Hubers", "Jos Kneepkens"], "stoel": ["Timen Janssen", "Quinn Peeters"]}, {"d": "2027-05-21", "bar": ["Johan Corsten", "Cor Salemans"], "stoel": ["Daan Adams", "Simone Corsten"]}, {"d": "2027-05-28", "bar": ["Lars Adams", "Stan Wilmsen"], "stoel": ["Anita Kuijpers", "Edwin Kuijpers"]}, {"d": "2027-06-04", "bar": ["Vera Brouns", "Marilou Hubers"], "stoel": ["Domien Parren", "Angelle Timmermans"]}, {"d": "2027-06-11", "bar": ["Ralf Peeters", "Laurens Timmermans"], "stoel": ["Geert Timmermans", "Huub Timmermans"]}, {"d": "2027-06-18", "bar": ["Jo Tobben", "Thijs Verstappen"], "stoel": ["Tess Hendrikx", "Timen Janssen"]}, {"d": "2027-06-25", "bar": ["Ivo Allers", "Christel Pisters"], "stoel": ["Gerdi Nelissen", "Lina Parren"]}, {"d": "2027-07-02", "bar": ["Gijs Hendrikx", "Paul Rutten"], "stoel": ["Dyonne Baetsen", "Anniek Pepels"]}, {"d": "2027-07-09", "bar": ["Bertha Hubers", "Jos Kneepkens"], "stoel": ["Daan Adams", "Simone Corsten"]}];
+
+const DAYS = ["zo","ma","di","wo","do","vr","za"];
+const MONTHS = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const fmt = dt => `${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]}`;
+
+const today = new Date(); today.setHours(0,0,0,0);
+const nextIdx = DATA.findIndex(r => parse(r.d) >= today);
+
+// Namenlijst, gesorteerd op voornaam
+const names = [...new Set(DATA.flatMap(r => [...r.bar, ...r.stoel]))].sort((a,b) => a.localeCompare(b,"nl"));
+const sel = document.getElementById("who");
+names.forEach(n => { const o = document.createElement("option"); o.value = o.textContent = n; sel.appendChild(o); });
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const chips = (list, me) => list.map(n => `<span class="name${n===me?" me":""}">${esc(n)}</span>`).join("");
+
+function render(){
+  const me = sel.value;
+  const only = document.getElementById("only").checked && me;
+  const tb = document.getElementById("rows");
+  let html = "", lastMonth = -1;
+  const mine = [];
+  DATA.forEach((r,i) => {
+    const dt = parse(r.d);
+    const isMine = me && (r.bar.includes(me) || r.stoel.includes(me));
+    if (isMine) mine.push({dt, type: r.bar.includes(me) ? "Bardienst" : "Stoelen/koffie", past: dt < today});
+    if (only && !isMine) return;
+    if (dt.getMonth() !== lastMonth){ html += `<tr class="month"><td colspan="3">${MONTHS[dt.getMonth()]} ${dt.getFullYear()}</td></tr>`; lastMonth = dt.getMonth(); }
+    const cls = [dt < today ? "past" : "", i === nextIdx ? "next" : ""].join(" ").trim();
+    html += `<tr class="${cls}"><td class="date">${fmt(dt)}</td><td class="b">${chips(r.bar, me)}</td><td class="s">${chips(r.stoel, me)}</td></tr>`;
+  });
+  tb.innerHTML = html;
+
+  const sum = document.getElementById("summary");
+  if (me){
+    const bar = mine.filter(m => m.type==="Bardienst").length, st = mine.length - bar;
+    const parts = [];
+    if (bar) parts.push(`${bar}× bardienst`);
+    if (st) parts.push(`${st}× stoelen/koffie`);
+    sum.innerHTML = `<strong>${esc(me)}</strong>: ${parts.join(" en ")}`
+      + `<ul>${mine.map(m => `<li${m.past?' style="opacity:.5"':''}>${fmt(m.dt)} – ${m.type}</li>`).join("")}</ul>`;
+    sum.classList.add("on");
+  } else { sum.classList.remove("on"); }
+
+  // Naam in de link bewaren, zodat je een persoonlijke link kunt delen
+  const url = new URL(location.href);
+  if (me) url.searchParams.set("naam", me); else url.searchParams.delete("naam");
+  try { history.replaceState(null, "", url); } catch(e) {}
+}
+
+sel.addEventListener("change", render);
+document.getElementById("only").addEventListener("change", render);
+document.getElementById("reset").addEventListener("click", () => { sel.value = ""; render(); });
+document.getElementById("print").addEventListener("click", () => window.print());
+
+const pre = new URLSearchParams(location.search).get("naam");
+if (pre && names.includes(pre)) sel.value = pre;
+render();
+</script>
+</body>
+</html>
